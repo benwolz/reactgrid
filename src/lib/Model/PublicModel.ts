@@ -7,7 +7,7 @@
  */
 
 import {
-    TextCell, HeaderCell, CheckboxCell, DateCell, EmailCell, ChevronCell, NumberCell, TimeCell, DropdownCell
+    TextCell, HeaderCell, CheckboxCell, DateCell, EmailCell, ChevronCell, NumberCell, PercentCell, TimeCell, DropdownCell
 } from './../CellTemplates';
 
 import { Range } from './Range';
@@ -328,6 +328,7 @@ export type DefaultCellTypes =
     | ChevronCell
     | HeaderCell
     | NumberCell
+    | PercentCell
     | TextCell
     | TimeCell
     | DropdownCell
