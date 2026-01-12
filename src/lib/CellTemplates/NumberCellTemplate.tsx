@@ -23,6 +23,8 @@ export interface NumberCell extends Cell {
   nanToZero?: boolean;
   hideZero?: boolean;
   errorMessage?: string;
+  getEditValue?: (value: number) => number;
+  parseEditValue?: (value: number) => number;
 }
 
 export class NumberCellTemplate implements CellTemplate<NumberCell> {
@@ -114,6 +116,8 @@ export class NumberCellTemplate implements CellTemplate<NumberCell> {
 
     const locale = cell.format ? cell.format.resolvedOptions().locale : window.navigator.languages[0];
     const format = new Intl.NumberFormat(locale, { useGrouping: false, maximumFractionDigits: 20 });
+    const editValue = cell.getEditValue ? cell.getEditValue(cell.value) : cell.value;
+    const parseValue = (inputValue: number) => cell.parseEditValue ? cell.parseEditValue(inputValue) : inputValue;
 
     return (
       <input
@@ -125,13 +129,13 @@ export class NumberCellTemplate implements CellTemplate<NumberCell> {
             input.setSelectionRange(input.value.length, input.value.length);
           }
         }}
-        defaultValue={Number.isNaN(cell.value) ? this.getTextFromCharCode(cell.text) : format.format(cell.value)}
+        defaultValue={Number.isNaN(cell.value) ? this.getTextFromCharCode(cell.text) : format.format(editValue)}
         onChange={(e) =>
-          onCellChanged(this.getCompatibleCell({ ...cell, value: parseLocaleNumber(e.currentTarget.value) }), false)
+          onCellChanged(this.getCompatibleCell({ ...cell, value: parseValue(parseLocaleNumber(e.currentTarget.value)) }), false)
         }
         onBlur={(e) => {
           onCellChanged(
-            this.getCompatibleCell({ ...cell, value: parseLocaleNumber(e.currentTarget.value) }),
+            this.getCompatibleCell({ ...cell, value: parseValue(parseLocaleNumber(e.currentTarget.value)) }),
             !this.wasEscKeyPressed
           );
           this.wasEscKeyPressed = false;
