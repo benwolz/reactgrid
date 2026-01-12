@@ -30,6 +30,14 @@ export class PointerEventsController extends AbstractPointerEventsController {
       this.isInRightSticky = false;
       this.isInTopSticky = false;
       this.isInBottomSticky = false;
+
+      // Check if the topmost element at click coordinates is inside the ReactGrid
+      // This prevents pointer events from passing through overlaid DOM elements (dropdowns, popups, overlays)
+      const topElementAtPoint = document.elementFromPoint(event.clientX, event.clientY);
+      if (topElementAtPoint && state.reactGridElement && !state.reactGridElement.contains(topElementAtPoint)) {
+        return state;
+      }
+
       const onClickableAreaOnPro = isOnClickableArea(
         event,
         state as State
