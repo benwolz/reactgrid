@@ -23,6 +23,10 @@ export interface NumberCell extends Cell {
   nanToZero?: boolean;
   hideZero?: boolean;
   errorMessage?: string;
+  /** Transform the stored value for display in edit mode (e.g., multiply by 100 for percentages) */
+  getEditValue?: (value: number) => number;
+  /** Parse the edited value back to the stored format (e.g., divide by 100 for percentages) */
+  parseEditValue?: (editedValue: number) => number;
 }
 
 export class NumberCellTemplate implements CellTemplate<NumberCell> {
@@ -114,6 +118,12 @@ export class NumberCellTemplate implements CellTemplate<NumberCell> {
 
     const locale = cell.format ? cell.format.resolvedOptions().locale : window.navigator.languages[0];
     const format = new Intl.NumberFormat(locale, { useGrouping: false, maximumFractionDigits: 20 });
+    const editValue = cell.getEditValue ? cell.getEditValue(cell.value) : cell.value;
+
+    const parseValue = (inputValue: string): number => {
+      const parsedValue = parseLocaleNumber(inputValue);
+      return cell.parseEditValue ? cell.parseEditValue(parsedValue) : parsedValue;
+    };
 
     return (
       <input
@@ -125,13 +135,13 @@ export class NumberCellTemplate implements CellTemplate<NumberCell> {
             input.setSelectionRange(input.value.length, input.value.length);
           }
         }}
-        defaultValue={Number.isNaN(cell.value) ? this.getTextFromCharCode(cell.text) : format.format(cell.value)}
+        defaultValue={Number.isNaN(cell.value) ? this.getTextFromCharCode(cell.text) : format.format(editValue)}
         onChange={(e) =>
-          onCellChanged(this.getCompatibleCell({ ...cell, value: parseLocaleNumber(e.currentTarget.value) }), false)
+          onCellChanged(this.getCompatibleCell({ ...cell, value: parseValue(e.currentTarget.value) }), false)
         }
         onBlur={(e) => {
           onCellChanged(
-            this.getCompatibleCell({ ...cell, value: parseLocaleNumber(e.currentTarget.value) }),
+            this.getCompatibleCell({ ...cell, value: parseValue(e.currentTarget.value) }),
             !this.wasEscKeyPressed
           );
           this.wasEscKeyPressed = false;
