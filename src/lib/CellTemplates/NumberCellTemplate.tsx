@@ -23,6 +23,8 @@ export interface NumberCell extends Cell {
   nanToZero?: boolean;
   hideZero?: boolean;
   errorMessage?: string;
+  valueToEditValue?: (value: number) => number;
+  editValueToValue?: (editValue: number) => number;
 }
 
 export class NumberCellTemplate implements CellTemplate<NumberCell> {
@@ -63,10 +65,11 @@ export class NumberCellTemplate implements CellTemplate<NumberCell> {
 
     if (!ctrl && isCharAllowedOnNumberInput(char)) {
       const value = Number(char);
+      const storedValue = cell.editValueToValue && !Number.isNaN(value) ? cell.editValueToValue(value) : value;
 
       if (Number.isNaN(value) && isCharAllowedOnNumberInput(char))
-        return { cell: { ...this.getCompatibleCell({ ...cell, value }), text: char }, enableEditMode: true };
-      return { cell: this.getCompatibleCell({ ...cell, value }), enableEditMode: true };
+        return { cell: { ...this.getCompatibleCell({ ...cell, value: storedValue }), text: char }, enableEditMode: true };
+      return { cell: this.getCompatibleCell({ ...cell, value: storedValue }), enableEditMode: true };
     }
 
     return {
@@ -114,6 +117,7 @@ export class NumberCellTemplate implements CellTemplate<NumberCell> {
 
     const locale = cell.format ? cell.format.resolvedOptions().locale : window.navigator.languages[0];
     const format = new Intl.NumberFormat(locale, { useGrouping: false, maximumFractionDigits: 20 });
+    const editValue = cell.valueToEditValue && !Number.isNaN(cell.value) ? cell.valueToEditValue(cell.value) : cell.value;
 
     return (
       <input
@@ -125,13 +129,17 @@ export class NumberCellTemplate implements CellTemplate<NumberCell> {
             input.setSelectionRange(input.value.length, input.value.length);
           }
         }}
-        defaultValue={Number.isNaN(cell.value) ? this.getTextFromCharCode(cell.text) : format.format(cell.value)}
-        onChange={(e) =>
-          onCellChanged(this.getCompatibleCell({ ...cell, value: parseLocaleNumber(e.currentTarget.value) }), false)
-        }
+        defaultValue={Number.isNaN(cell.value) ? this.getTextFromCharCode(cell.text) : format.format(editValue)}
+        onChange={(e) => {
+          const parsedValue = parseLocaleNumber(e.currentTarget.value);
+          const storedValue = cell.editValueToValue && !Number.isNaN(parsedValue) ? cell.editValueToValue(parsedValue) : parsedValue;
+          onCellChanged(this.getCompatibleCell({ ...cell, value: storedValue }), false);
+        }}
         onBlur={(e) => {
+          const parsedValue = parseLocaleNumber(e.currentTarget.value);
+          const storedValue = cell.editValueToValue && !Number.isNaN(parsedValue) ? cell.editValueToValue(parsedValue) : parsedValue;
           onCellChanged(
-            this.getCompatibleCell({ ...cell, value: parseLocaleNumber(e.currentTarget.value) }),
+            this.getCompatibleCell({ ...cell, value: storedValue }),
             !this.wasEscKeyPressed
           );
           this.wasEscKeyPressed = false;
