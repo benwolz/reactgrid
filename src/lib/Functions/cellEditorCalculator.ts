@@ -15,6 +15,31 @@ import {
 import { State } from "../Model/State";
 import { CellMatrix } from "../Model/CellMatrix";
 
+function getContainingBlockOffset(element: HTMLElement | null | undefined): { left: number, top: number } {
+  let current = element?.parentElement;
+  while (current && current !== document.body && current !== document.documentElement) {
+    const style = getComputedStyle(current);
+    const hasTransform = style.transform !== 'none';
+    const hasFilter = style.filter !== 'none';
+    const hasPerspective = style.perspective !== 'none';
+    const hasWillChangeTransform = style.willChange.includes('transform');
+    const hasWillChangeFilter = style.willChange.includes('filter');
+    const hasContainPaint = style.contain.includes('paint');
+    const hasContainLayout = style.contain.includes('layout');
+    const hasContainStrict = style.contain.includes('strict');
+    const hasContainContent = style.contain.includes('content');
+    
+    if (hasTransform || hasFilter || hasPerspective || 
+        hasWillChangeTransform || hasWillChangeFilter ||
+        hasContainPaint || hasContainLayout || hasContainStrict || hasContainContent) {
+      const rect = current.getBoundingClientRect();
+      return { left: rect.left, top: rect.top };
+    }
+    current = current.parentElement;
+  }
+  return { left: 0, top: 0 };
+}
+
 const calculatedXAxisOffset = (location: Location, state: State) => {
   const cellMatrix = state.cellMatrix;
   const offset: number | undefined = getRightStickyOffset(cellMatrix, location, state)
@@ -67,6 +92,8 @@ export const calculateCellEditorPosition = (positionState: PositionState): CellE
       offsetTop = top;
   }
 
+  const containingBlockOffset = getContainingBlockOffset(state.reactGridElement);
+
   // React StrictMode calls reducer two times to eliminate any side-effects
   // this function is a reducer so we need to add the state and location to positionState
   // in order to get them in the second call
@@ -76,10 +103,12 @@ export const calculateCellEditorPosition = (positionState: PositionState): CellE
     left: location.column.left + calculatedXAxisOffset(location, state as State)
         + offsetLeft
         + left
-        - scrollLeft,
+        - scrollLeft
+        - containingBlockOffset.left,
     top: location.row.top + calculatedYAxisOffset(location, state as State)
         + offsetTop
         + top
         - scrollTop
+        - containingBlockOffset.top
   };
 }
