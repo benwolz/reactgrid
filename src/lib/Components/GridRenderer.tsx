@@ -14,7 +14,7 @@ export const GridRenderer: React.FC<GridRendererProps> = ({ eventHandlers, child
     return (
         <ErrorBoundary>
             <div
-                className="reactgrid"
+                className={`reactgrid${props?.className ? ` ${props.className}` : ''}`}
                 style={{
                     position: 'relative',
                     paddingRight: isBrowserFirefox() ? "10px" : "",

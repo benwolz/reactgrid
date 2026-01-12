@@ -100,6 +100,12 @@ export interface ReactGridProps {
     readonly moveRightOnEnter?: boolean;
 
     /**
+     * Additional CSS class name(s) to apply to the ReactGrid container element.
+     * Use this to style multiple spreadsheets differently when they are on the same page.
+     */
+    readonly className?: string;
+
+    /**
      * Minimum column width (by default `40`), in pixels
      * Used to limit the width column can be resized down to.
      */
