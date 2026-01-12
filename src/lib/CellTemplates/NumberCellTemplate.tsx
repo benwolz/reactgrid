@@ -23,6 +23,7 @@ export interface NumberCell extends Cell {
   nanToZero?: boolean;
   hideZero?: boolean;
   errorMessage?: string;
+  editValue?: number;
 }
 
 export class NumberCellTemplate implements CellTemplate<NumberCell> {
@@ -114,6 +115,7 @@ export class NumberCellTemplate implements CellTemplate<NumberCell> {
 
     const locale = cell.format ? cell.format.resolvedOptions().locale : window.navigator.languages[0];
     const format = new Intl.NumberFormat(locale, { useGrouping: false, maximumFractionDigits: 20 });
+    const valueToEdit = cell.editValue !== undefined ? cell.editValue : cell.value;
 
     return (
       <input
@@ -125,7 +127,7 @@ export class NumberCellTemplate implements CellTemplate<NumberCell> {
             input.setSelectionRange(input.value.length, input.value.length);
           }
         }}
-        defaultValue={Number.isNaN(cell.value) ? this.getTextFromCharCode(cell.text) : format.format(cell.value)}
+        defaultValue={Number.isNaN(valueToEdit) ? this.getTextFromCharCode(cell.text) : format.format(valueToEdit)}
         onChange={(e) =>
           onCellChanged(this.getCompatibleCell({ ...cell, value: parseLocaleNumber(e.currentTarget.value) }), false)
         }
