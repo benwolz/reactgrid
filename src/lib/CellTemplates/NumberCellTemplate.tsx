@@ -23,6 +23,8 @@ export interface NumberCell extends Cell {
   nanToZero?: boolean;
   hideZero?: boolean;
   errorMessage?: string;
+  toEditValue?: (value: number) => number;
+  fromEditValue?: (editValue: number) => number;
 }
 
 export class NumberCellTemplate implements CellTemplate<NumberCell> {
@@ -62,9 +64,10 @@ export class NumberCellTemplate implements CellTemplate<NumberCell> {
     const char = getCharFromKey(key);
 
     if (!ctrl && isCharAllowedOnNumberInput(char)) {
-      const value = Number(char);
+      const typedValue = Number(char);
+      const value = cell.fromEditValue && !Number.isNaN(typedValue) ? cell.fromEditValue(typedValue) : typedValue;
 
-      if (Number.isNaN(value) && isCharAllowedOnNumberInput(char))
+      if (Number.isNaN(typedValue) && isCharAllowedOnNumberInput(char))
         return { cell: { ...this.getCompatibleCell({ ...cell, value }), text: char }, enableEditMode: true };
       return { cell: this.getCompatibleCell({ ...cell, value }), enableEditMode: true };
     }
@@ -114,6 +117,7 @@ export class NumberCellTemplate implements CellTemplate<NumberCell> {
 
     const locale = cell.format ? cell.format.resolvedOptions().locale : window.navigator.languages[0];
     const format = new Intl.NumberFormat(locale, { useGrouping: false, maximumFractionDigits: 20 });
+    const editDisplayValue = cell.toEditValue ? cell.toEditValue(cell.value) : cell.value;
 
     return (
       <input
@@ -125,13 +129,17 @@ export class NumberCellTemplate implements CellTemplate<NumberCell> {
             input.setSelectionRange(input.value.length, input.value.length);
           }
         }}
-        defaultValue={Number.isNaN(cell.value) ? this.getTextFromCharCode(cell.text) : format.format(cell.value)}
-        onChange={(e) =>
-          onCellChanged(this.getCompatibleCell({ ...cell, value: parseLocaleNumber(e.currentTarget.value) }), false)
-        }
+        defaultValue={Number.isNaN(editDisplayValue) ? this.getTextFromCharCode(cell.text) : format.format(editDisplayValue)}
+        onChange={(e) => {
+          const parsedValue = parseLocaleNumber(e.currentTarget.value);
+          const finalValue = cell.fromEditValue ? cell.fromEditValue(parsedValue) : parsedValue;
+          onCellChanged(this.getCompatibleCell({ ...cell, value: finalValue }), false);
+        }}
         onBlur={(e) => {
+          const parsedValue = parseLocaleNumber(e.currentTarget.value);
+          const finalValue = cell.fromEditValue ? cell.fromEditValue(parsedValue) : parsedValue;
           onCellChanged(
-            this.getCompatibleCell({ ...cell, value: parseLocaleNumber(e.currentTarget.value) }),
+            this.getCompatibleCell({ ...cell, value: finalValue }),
             !this.wasEscKeyPressed
           );
           this.wasEscKeyPressed = false;
