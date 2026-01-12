@@ -45,6 +45,11 @@ const myNumberFormat = new Intl.NumberFormat("pl", {
   maximumFractionDigits: 2,
   currency: "PLN",
 });
+const myPercentFormat = new Intl.NumberFormat("en-US", {
+  style: "percent",
+  minimumFractionDigits: 0,
+  maximumFractionDigits: 0,
+});
 const myDateFormat = new Intl.DateTimeFormat("pl", {
   weekday: "short",
   year: "numeric",
@@ -257,6 +262,19 @@ export const TestGrid: React.FC<TestGridProps> = (props) => {
               ],
               currentValue: null,
               isDisabled: false,
+            };
+          case 9:
+            // Test case for editValue and parseEditValue with percent format
+            // Value is stored as decimal (e.g., 0.36) but displayed as percent (36%)
+            // In edit mode, shows 36 instead of 0.36, and converts back when saving
+            return {
+              type: "number",
+              format: myPercentFormat,
+              value: ri / 100, // e.g., row 5 = 0.05 = 5%
+              editValue: ri, // e.g., row 5 shows 5 in edit mode
+              parseEditValue: (v: number) => v / 100, // converts 5 back to 0.05
+              nanToZero: true,
+              hideZero: false,
             };
           case -1: // just for interface testing purposes
             return { type: "header", text: ``, rowspan: 3, colspan: 2 };

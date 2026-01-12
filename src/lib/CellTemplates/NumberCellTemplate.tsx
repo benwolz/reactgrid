@@ -23,6 +23,10 @@ export interface NumberCell extends Cell {
   nanToZero?: boolean;
   hideZero?: boolean;
   errorMessage?: string;
+  /** Optional value to display in edit mode (e.g., 36 instead of 0.36 for percentages) */
+  editValue?: number;
+  /** Optional function to convert the edited value back to the stored value (e.g., 36 -> 0.36 for percentages) */
+  parseEditValue?: (value: number) => number;
 }
 
 export class NumberCellTemplate implements CellTemplate<NumberCell> {
@@ -115,6 +119,12 @@ export class NumberCellTemplate implements CellTemplate<NumberCell> {
     const locale = cell.format ? cell.format.resolvedOptions().locale : window.navigator.languages[0];
     const format = new Intl.NumberFormat(locale, { useGrouping: false, maximumFractionDigits: 20 });
 
+    const valueToDisplay = cell.editValue !== undefined ? cell.editValue : cell.value;
+    const parseValue = (inputValue: string): number => {
+      const parsedValue = parseLocaleNumber(inputValue);
+      return cell.parseEditValue ? cell.parseEditValue(parsedValue) : parsedValue;
+    };
+
     return (
       <input
         className="rg-input"
@@ -125,13 +135,13 @@ export class NumberCellTemplate implements CellTemplate<NumberCell> {
             input.setSelectionRange(input.value.length, input.value.length);
           }
         }}
-        defaultValue={Number.isNaN(cell.value) ? this.getTextFromCharCode(cell.text) : format.format(cell.value)}
+        defaultValue={Number.isNaN(valueToDisplay) ? this.getTextFromCharCode(cell.text) : format.format(valueToDisplay)}
         onChange={(e) =>
-          onCellChanged(this.getCompatibleCell({ ...cell, value: parseLocaleNumber(e.currentTarget.value) }), false)
+          onCellChanged(this.getCompatibleCell({ ...cell, value: parseValue(e.currentTarget.value) }), false)
         }
         onBlur={(e) => {
           onCellChanged(
-            this.getCompatibleCell({ ...cell, value: parseLocaleNumber(e.currentTarget.value) }),
+            this.getCompatibleCell({ ...cell, value: parseValue(e.currentTarget.value) }),
             !this.wasEscKeyPressed
           );
           this.wasEscKeyPressed = false;
