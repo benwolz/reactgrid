@@ -23,6 +23,10 @@ export interface NumberCell extends Cell {
   nanToZero?: boolean;
   hideZero?: boolean;
   errorMessage?: string;
+  /** Transform the stored value for display in edit mode (e.g., multiply by 100 for percentages) */
+  editValue?: (value: number) => number;
+  /** Transform user input back to the stored value format (e.g., divide by 100 for percentages) */
+  parseEditValue?: (value: number) => number;
 }
 
 export class NumberCellTemplate implements CellTemplate<NumberCell> {
@@ -114,6 +118,7 @@ export class NumberCellTemplate implements CellTemplate<NumberCell> {
 
     const locale = cell.format ? cell.format.resolvedOptions().locale : window.navigator.languages[0];
     const format = new Intl.NumberFormat(locale, { useGrouping: false, maximumFractionDigits: 20 });
+    const editDisplayValue = cell.editValue ? cell.editValue(cell.value) : cell.value;
 
     return (
       <input
@@ -125,13 +130,17 @@ export class NumberCellTemplate implements CellTemplate<NumberCell> {
             input.setSelectionRange(input.value.length, input.value.length);
           }
         }}
-        defaultValue={Number.isNaN(cell.value) ? this.getTextFromCharCode(cell.text) : format.format(cell.value)}
-        onChange={(e) =>
-          onCellChanged(this.getCompatibleCell({ ...cell, value: parseLocaleNumber(e.currentTarget.value) }), false)
-        }
+        defaultValue={Number.isNaN(cell.value) ? this.getTextFromCharCode(cell.text) : format.format(editDisplayValue)}
+        onChange={(e) => {
+          const parsedValue = parseLocaleNumber(e.currentTarget.value);
+          const storedValue = cell.parseEditValue ? cell.parseEditValue(parsedValue) : parsedValue;
+          onCellChanged(this.getCompatibleCell({ ...cell, value: storedValue }), false);
+        }}
         onBlur={(e) => {
+          const parsedValue = parseLocaleNumber(e.currentTarget.value);
+          const storedValue = cell.parseEditValue ? cell.parseEditValue(parsedValue) : parsedValue;
           onCellChanged(
-            this.getCompatibleCell({ ...cell, value: parseLocaleNumber(e.currentTarget.value) }),
+            this.getCompatibleCell({ ...cell, value: storedValue }),
             !this.wasEscKeyPressed
           );
           this.wasEscKeyPressed = false;
