@@ -19,6 +19,8 @@ export interface NumberCell extends Cell {
   type: "number";
   value: number;
   format?: Intl.NumberFormat;
+  editValue?: number | ((value: number) => number);
+  parseEditValue?: (editValue: number) => number;
   validator?: (value: number) => boolean;
   nanToZero?: boolean;
   hideZero?: boolean;
@@ -115,6 +117,20 @@ export class NumberCellTemplate implements CellTemplate<NumberCell> {
     const locale = cell.format ? cell.format.resolvedOptions().locale : window.navigator.languages[0];
     const format = new Intl.NumberFormat(locale, { useGrouping: false, maximumFractionDigits: 20 });
 
+    const getEditDisplayValue = (): number => {
+      if (cell.editValue !== undefined) {
+        return typeof cell.editValue === "function" ? cell.editValue(cell.value) : cell.editValue;
+      }
+      return cell.value;
+    };
+
+    const parseValue = (inputValue: string): number => {
+      const parsed = parseLocaleNumber(inputValue);
+      return cell.parseEditValue ? cell.parseEditValue(parsed) : parsed;
+    };
+
+    const editDisplayValue = getEditDisplayValue();
+
     return (
       <input
         className="rg-input"
@@ -125,13 +141,13 @@ export class NumberCellTemplate implements CellTemplate<NumberCell> {
             input.setSelectionRange(input.value.length, input.value.length);
           }
         }}
-        defaultValue={Number.isNaN(cell.value) ? this.getTextFromCharCode(cell.text) : format.format(cell.value)}
+        defaultValue={Number.isNaN(editDisplayValue) ? this.getTextFromCharCode(cell.text) : format.format(editDisplayValue)}
         onChange={(e) =>
-          onCellChanged(this.getCompatibleCell({ ...cell, value: parseLocaleNumber(e.currentTarget.value) }), false)
+          onCellChanged(this.getCompatibleCell({ ...cell, value: parseValue(e.currentTarget.value) }), false)
         }
         onBlur={(e) => {
           onCellChanged(
-            this.getCompatibleCell({ ...cell, value: parseLocaleNumber(e.currentTarget.value) }),
+            this.getCompatibleCell({ ...cell, value: parseValue(e.currentTarget.value) }),
             !this.wasEscKeyPressed
           );
           this.wasEscKeyPressed = false;
